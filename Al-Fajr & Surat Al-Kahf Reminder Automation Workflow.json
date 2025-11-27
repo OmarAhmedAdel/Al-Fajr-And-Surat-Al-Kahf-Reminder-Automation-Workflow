@@ -1,0 +1,283 @@
+{
+  "name": "Al-Fajr & Surat Al-Kahf Reminder Automation Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "=https://api.aladhan.com/v1/timingsByAddress/date={{ $now.format(\"YYYY-MM-DD\") }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "address",
+              "value": "Cairo, Egypt"
+            },
+            {
+              "name": "method",
+              "value": "5"
+            },
+            {
+              "name": "calendarMethod",
+              "value": "UAQ"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "5f523979-51bd-4cd1-9f99-94d09ea726e6",
+      "name": "Al-Adhan Prayer Times API"
+    },
+    {
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ new Date(`${new Date().toISOString().split('T')[0]}T${$json.data.timings.Fajr.trim()}:00+02:00`).toISOString() }}\n"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "3ccca7af-813a-484e-af39-8fc83d1c6b6d",
+      "name": "Wait Until Al-Fajr",
+      "webhookId": "30b1eab8-56bb-436c-b9a1-4365640cc543"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "de052bdd-f695-4f26-ba24-b0d21c54ed55",
+              "leftValue": "={{ $json.data.date.hijri.weekday.en }}",
+              "rightValue": "Al Juma'a",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "a7ac5d55-72ed-47ea-8dd5-56b7947660c2",
+              "leftValue": "={{ $json.data.date.hijri.weekday.ar }}",
+              "rightValue": "الجمعة",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "d54258fb-7c8e-43b1-8a7f-724c3ae42b4e",
+              "leftValue": "={{ $json.data.date.gregorian.weekday.en }}",
+              "rightValue": "Friday",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        224
+      ],
+      "id": "b57df469-7283-44de-af50-4fba67209721",
+      "name": "If Today is Al-Jummah"
+    },
+    {
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ \n  (() => {\n    const maghrib = $('Al-Adhan Prayer Times API').item.json.data.timings.Maghrib;\n    const [hour, minute] = maghrib.split(':').map(Number);\n    const now = new Date();\n    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);\n    target.setHours(target.getHours() - 1);\n    return target.toISOString();\n  })() \n}}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        208
+      ],
+      "id": "75ec27d9-dc57-4aed-9da8-ff01e92d5fc2",
+      "name": "Wait Until 1 Hour Before Al-Maghrib",
+      "webhookId": "593a5b40-e00a-4c4b-851f-89b45ca2603c"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1431954220147277927",
+          "mode": "list",
+          "cachedResultName": "ما يقربنا إلى الله",
+          "cachedResultUrl": "https://discord.com/channels/1431954220147277927"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1431954220906450977",
+          "mode": "list",
+          "cachedResultName": "general",
+          "cachedResultUrl": "https://discord.com/channels/1431954220147277927/1431954220906450977"
+        },
+        "content": "@everyone\nالفجر يا شباب",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "55e6787d-e7f7-4e49-b5c7-5b0bc8c1563b",
+      "name": "Send Al-Fajr Reminder Message",
+      "webhookId": "1c61bd8e-07d7-421e-b133-8c42beb0bd3d",
+      "credentials": {
+        "discordBotApi": {
+          "id": "5KT8lqAisIVDrefk",
+          "name": "Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "value": "1431954220147277927",
+          "mode": "list",
+          "cachedResultName": "ما يقربنا إلى الله",
+          "cachedResultUrl": "https://discord.com/channels/1431954220147277927"
+        },
+        "channelId": {
+          "__rl": true,
+          "value": "1431954220906450977",
+          "mode": "list",
+          "cachedResultName": "general",
+          "cachedResultUrl": "https://discord.com/channels/1431954220147277927/1431954220906450977"
+        },
+        "content": "@everyone\n*تذكير سريع*\nباقي اقل من ساعة علي أذان المغرب فلا تنسوا قراءة سورة الكهف أثابكم الله",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        832,
+        208
+      ],
+      "id": "a5224af9-db0d-43ea-bdb6-f37a08817714",
+      "name": "Send Surat Al-Kahf Reminder Message",
+      "webhookId": "1c61bd8e-07d7-421e-b133-8c42beb0bd3d",
+      "credentials": {
+        "discordBotApi": {
+          "id": "5KT8lqAisIVDrefk",
+          "name": "Discord Bot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b51b55b1-969c-4fc7-89a3-b2f397d31408",
+      "name": "Al-Fajr & Surat Al-Kahf Scheduling Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Al-Adhan Prayer Times API": {
+      "main": [
+        [
+          {
+            "node": "If Today is Al-Jummah",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait Until Al-Fajr",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Until Al-Fajr": {
+      "main": [
+        [
+          {
+            "node": "Send Al-Fajr Reminder Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Today is Al-Jummah": {
+      "main": [
+        [
+          {
+            "node": "Wait Until 1 Hour Before Al-Maghrib",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Until 1 Hour Before Al-Maghrib": {
+      "main": [
+        [
+          {
+            "node": "Send Surat Al-Kahf Reminder Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Al-Fajr & Surat Al-Kahf Scheduling Trigger": {
+      "main": [
+        [
+          {
+            "node": "Al-Adhan Prayer Times API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "54b58ea1-cd0c-4f79-9c6b-5baffa6ca0fd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "da78fc3591e0633473e87d33b85706a3793d96cf140ceed2f9b741a433ef564f"
+  },
+  "id": "ceXgzRjsFR98I48a",
+  "tags": []
+}
